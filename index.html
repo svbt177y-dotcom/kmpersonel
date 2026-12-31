@@ -1389,18 +1389,14 @@
         if (isInsideTelegram && tg && typeof tg.sendData === 'function') {
           try {
             tg.sendData(payload);
-            showToast('Haber botla paylaşılıyor...', 'info');
-            setTimeout(function () {
-              if (typeof tg.close === 'function') tg.close();
-            }, 400);
+            showToast('Haber gönderildi. Bot kanal paylaşımını tamamlıyor...', 'success');
           } catch (err) {
             showToast('Bot bağlantısı sırasında hata oluştu, yerel kaydedildi.', 'error');
           }
         } else {
-          showToast('Haber kaydedildi! (Telegram içinde doğrudan kanala gönderilir.)', 'success');
+          showToast('Telegram Mini App içinde açıldığında haberi botla paylaşabilirsiniz.', 'info');
         }
 
-        resetCreateForm();
         renderDashboard();
       }
 
