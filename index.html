@@ -1389,7 +1389,7 @@
         if (isInsideTelegram && tg && typeof tg.sendData === 'function') {
           try {
             tg.sendData(payload);
-            showToast('Haber gönderildi. Bot kanal paylaşımını tamamlıyor...', 'success');
+            showToast('Paylaşım isteği botla gönderildi. Bot yanıtını bekleyin.', 'info');
           } catch (err) {
             showToast('Bot bağlantısı sırasında hata oluştu, yerel kaydedildi.', 'error');
           }
