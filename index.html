@@ -205,9 +205,13 @@
     /* ================= İSTATİSTİK KARTLARI ================= */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 16px;
+    }
+
+    .stats-grid .stat-card:nth-child(3) {
+      display: none;
     }
 
     .stat-card {
@@ -1129,7 +1133,6 @@
         try {
           if (typeof tg.ready === 'function') tg.ready();
           if (typeof tg.expand === 'function') tg.expand();
-          if (typeof tg.requestFullscreen === 'function') tg.requestFullscreen();
           if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#0f172a');
           if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0f172a');
         } catch (err) {
@@ -1249,48 +1252,18 @@
       // İstatistikleri güncelle
       function updateStats() {
         var items = loadNews();
-        var totalViews = items.reduce(function (sum, item) {
-          return sum + Number(item.views || 0);
-        }, 0);
         $('statTotalNews').textContent = String(items.length);
-        $('statViews').textContent = String(totalViews);
-      }
-
-      function markSessionViews(items) {
-        var viewed;
-        try {
-          viewed = JSON.parse(window.sessionStorage.getItem('tg_viewed_news') || '[]');
-        } catch (err) {
-          viewed = [];
-        }
-        var changed = false;
-        var news = loadNews();
-        items.forEach(function (item) {
-          if (viewed.indexOf(item.id) !== -1) return;
-          viewed.push(item.id);
-          var found = news.find(function (n) { return n.id === item.id; });
-          if (found) {
-            found.views = Number(found.views || 0) + 1;
-            changed = true;
-          }
-        });
-        if (changed) saveNews(news);
-        try {
-          window.sessionStorage.setItem('tg_viewed_news', JSON.stringify(viewed));
-        } catch (err) {}
       }
 
       // Haber kartı HTML üreticisi (tamamen güvenli escape)
       function buildNewsItemHtml(item) {
         var safeId = escapeHtml(item.id);
         var badgeClass = getBadgeClass(item.category);
-        var viewCount = Number(item.views || 0);
         return (
           '<article class="news-item">' +
             '<div class="news-item-top">' +
               '<div class="news-meta">' +
                 '<span class="badge ' + badgeClass + '">' + escapeHtml(item.category) + '</span>' +
-                '<span class="badge badge-gundem">👁 ' + viewCount + '</span>' +
               '</div>' +
               '<div class="news-actions">' +
                 '<button type="button" class="action-icon-btn edit" data-edit="' + safeId + '" title="Düzenle" aria-label="Haberi düzenle">' +
@@ -1347,7 +1320,6 @@
             '</div>';
           return;
         }
-        markSessionViews(items);
         updateStats();
         container.innerHTML = items.map(buildNewsItemHtml).join('');
       }
@@ -1417,7 +1389,7 @@
         if (isInsideTelegram && tg && typeof tg.sendData === 'function') {
           try {
             tg.sendData(payload);
-            showToast('Haber bota gönderildi!', 'success');
+            showToast('Paylaşım botla kanala gönderiliyor...', 'info');
           } catch (err) {
             showToast('Bot bağlantısı sırasında hata oluştu, yerel kaydedildi.', 'error');
           }
