@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>Haber Yönetim Paneli</title>
+  <!-- Telegram WebApp SDK (güvenli şekilde yüklenir, tarayıcıda da sorunsuz çalışır) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* ================= TEMA & DEĞİŞKENLER ================= */
+    :root {
+      --bg: #0f172a;
+      --bg-elevated: #111c33;
+      --surface: #1e293b;
+      --surface-hover: #263449;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --danger: #f87171;
+      --danger-bg: #dc2626;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --warning: #fbbf24;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow: 0 10px 28px -12px rgba(2, 6, 23, 0.75);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 12% -5%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 92% 0%, rgba(99, 102, 241, 0.08), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(84px + var(--safe-bottom));
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ================= ANA KONTEYNER ================= */
+    .app {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px 20px;
+    }
+
+    /* ================= HEADER ================= */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px -6px rgba(56, 189, 248, 0.55);
+      color: #082f49;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: var(--success);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 1.8s infinite;
+    }
+
+    .brand-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .spin {
+      animation: spin 0.55s linear;
+    }
+
+    /* ================= İSTATİSTİK KARTLARI ================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 11px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value.small {
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .stat-meta {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-meta.positive {
+      color: var(--success);
+    }
+
+    /* ================= SEKME ÇUBUĞU (MASAÜSTÜ & MOBİL) ================= */
+    .tabs-top {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 5px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      box-shadow: 0 4px 12px -4px rgba(56, 189, 248, 0.6);
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .bottom-tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .bottom-tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    @media (max-width: 560px) {
+      .tabs-top {
+        display: none;
+      }
+      .bottom-nav {
+        display: block;
+      }
+      .stats-grid {
+        gap: 8px;
+      }
+      .stat-card {
+        padding: 11px 9px;
+      }
+      .stat-value {
+        font-size: 1.05rem;
+      }
+    }
+
+    /* ================= PANELLER & KARTLAR ================= */
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .link-btn {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    .link-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    /* Hızlı Eylem Banner */
+    .hero-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(30, 41, 59, 0.96));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hero-text {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .hero-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .hero-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= BUTONLAR ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: transform 0.12s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #082f49;
+      box-shadow: 0 8px 18px -6px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-sm {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-row .grow {
+      flex: 1;
+    }
+
+    /* ================= FORM ALANLARI ================= */
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+
+    .label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.9rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input::placeholder,
+    .textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+      outline: none;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 104px;
+      line-height: 1.55;
+    }
+
+    /* Kategori Rozetleri */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-gundem { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.3); }
+    .badge-sondakika { background: rgba(248, 113, 113, 0.16); color: #fca5a5; border-color: rgba(248, 113, 113, 0.32); }
+    .badge-teknoloji { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.32); }
+    .badge-ekonomi { background: rgba(251, 191, 36, 0.14); color: #fde68a; border-color: rgba(251, 191, 36, 0.3); }
+    .badge-spor { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.3); }
+    .badge-duyuru { background: rgba(244, 114, 182, 0.14); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.3); }
+
+    /* ================= CANLI TELEGRAM ÖNİZLEME ================= */
+    .tg-preview-shell {
+      background: #0b1420;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .tg-bubble {
+      background: #182533;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      overflow: hidden;
+      max-width: 100%;
+    }
+
+    .tg-bubble-img-wrap {
+      display: none;
+      width: 100%;
+      background: #0f172a;
+    }
+
+    .tg-bubble-img-wrap.show {
+      display: block;
+    }
+
+    .tg-bubble-img {
+      display: block;
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+    }
+
+    .tg-bubble-body {
+      padding: 13px 14px;
+    }
+
+    .tg-bubble-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 8px 0 6px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .tg-bubble-content {
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      white-space: pre-line;
+      word-break: break-word;
+      line-height: 1.5;
+    }
+
+    .tg-bubble-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+
+    /* ================= HABER LİSTESİ ================= */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .search-input {
+      padding-left: 38px;
+    }
+
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .news-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      transition: border-color 0.18s ease;
+    }
+
+    .news-item:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .news-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .news-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .news-date {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .news-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .action-icon-btn.edit:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .action-icon-btn.delete:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .news-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .news-content {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .empty-emoji {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    /* ================= MODAL ================= */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      animation: fadeIn 0.16s ease-out;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.85);
+      margin: auto;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    /* ================= TOAST BİLDİRİMİ ================= */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 80;
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.8);
+      max-width: calc(100vw - 28px);
+      width: max-content;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.success { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+    .toast.error { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+    .toast.info { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+
+    /* ================= ANİMASYONLAR ================= */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ÜST BAŞLIK -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+            <path d="M18 14h-8"/>
+            <path d="M15 18h-5"/>
+            <path d="M10 6h8v4h-8V6Z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">Haber Yönetim Paneli</h1>
+            <span class="live-badge"><span class="live-dot"></span>CANLI</span>
+          </div>
+          <p id="envStatus" class="brand-subtitle">Önizleme Modu (Tarayıcı)</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="refreshBtn" title="Yenile" aria-label="İstatistikleri yenile">
+        <svg id="refreshIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- İSTATİSTİK KARTLARI -->
+    <section class="stats-grid" aria-label="Kanal istatistikleri">
+      <div class="stat-card">
+        <div class="stat-label">👥 Toplam Abone</div>
+        <div id="statSubscribers" class="stat-value">1.248</div>
+        <div class="stat-meta positive">+18 bugün</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">📰 Toplam Haber</div>
+        <div id="statTotalNews" class="stat-value">0</div>
+        <div class="stat-meta">Kayıtlı içerik</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">🕒 Son Paylaşım</div>
+        <div id="statLastDate" class="stat-value small">—</div>
+        <div class="stat-meta">Güncel akış</div>
+      </div>
+    </section>
+
+    <!-- MASAÜSTÜ SEKME MENÜSÜ -->
+    <nav class="tabs-top" aria-label="Ana menü">
+      <button type="button" class="tab-btn active" data-tab="panel">📊 Panel</button>
+      <button type="button" class="tab-btn" data-tab="create">➕ Yeni Haber</button>
+      <button type="button" class="tab-btn" data-tab="news">📋 Haberler</button>
+    </nav>
+
+    <!-- 1. SEKME: PANEL -->
+    <main>
+      <section id="panel-view" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-text">
+            <h2 class="hero-title">Kanalını tek ekrandan yönet</h2>
+            <p class="hero-desc">Haberini yaz, canlı Telegram önizlemesiyle kontrol et ve anında kanalda paylaş.</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-go-tab="create">
+            ➕ Yeni Haber Yaz
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Son Paylaşılan Haberler</h3>
+              <p class="card-subtitle">Hızlı düzenleme veya kontrol için özet liste</p>
+            </div>
+            <button type="button" class="link-btn" data-go-tab="news">Tümünü Gör →</button>
+          </div>
+          <div id="recentList" class="news-list"></div>
+        </div>
+      </section>
+
+      <!-- 2. SEKME: YENİ HABER -->
+      <section id="create-view" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Yeni Haber Oluştur</h2>
+              <p class="card-subtitle">Bilgileri doldurdukça aşağıdaki önizleme anlık güncellenir.</p>
+            </div>
+          </div>
+
+          <form id="createForm">
+            <div class="form-group">
+              <label class="label" for="newsTitle">Başlık *</label>
+              <input id="newsTitle" class="input" type="text" maxlength="160" placeholder="Örn: Şehir içi ulaşımda yeni düzenleme" required />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="label" for="newsCategory">Kategori</label>
+                <select id="newsCategory" class="select">
+                  <option value="Gündem">Gündem</option>
+                  <option value="Son Dakika">Son Dakika</option>
+                  <option value="Teknoloji">Teknoloji</option>
+                  <option value="Ekonomi">Ekonomi</option>
+                  <option value="Spor">Spor</option>
+                  <option value="Duyuru">Duyuru</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="label" for="newsDate">Tarih / Saat *</label>
+                <input id="newsDate" class="input" type="text" placeholder="31.12.2026 17:00" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="label" for="newsContent">İçerik *</label>
+              <textarea id="newsContent" class="textarea" placeholder="Haberin detaylarını buraya yazın..." required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="label" for="newsImage">Görsel URL (İsteğe Bağlı)</label>
+              <input id="newsImage" class="input" type="url" placeholder="https://ornek.com/gorsel.jpg" />
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="resetFormBtn">Temizle</button>
+              <button type="submit" class="btn btn-primary grow">🚀 Kanalda Paylaş</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- CANLI TELEGRAM ÖNİZLEME -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Canlı Telegram Önizleme</h3>
+              <p class="card-subtitle">Mesajın kanalda görüneceği hali</p>
+            </div>
+          </div>
+
+          <div class="tg-preview-shell">
+            <div class="tg-bubble">
+              <div id="previewImgWrap" class="tg-bubble-img-wrap">
+                <img id="previewImg" class="tg-bubble-img" src="" alt="Haber görseli önizleme" />
+              </div>
+              <div class="tg-bubble-body">
+                <span id="previewBadge" class="badge badge-gundem">Gündem</span>
+                <div id="previewTitle" class="tg-bubble-title">📰 Haber başlığı burada görünecek</div>
+                <div id="previewContent" class="tg-bubble-content">İçerik yazdıkça Telegram mesaj önizlemesi burada canlı olarak güncellenir.</div>
+                <div class="tg-bubble-footer">
+                  <span id="previewDate">📅 Bugün</span>
+                  <span>👁 1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SEKME: HABERLER -->
+      <section id="news-view" class="tab-panel">
+        <div class="card">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="searchInput" class="input search-input" type="search" placeholder="Başlık veya içerikte ara..." />
+          </div>
+          <div id="allNewsList" class="news-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBİL ALT SEKME MENÜSÜ -->
+  <nav class="bottom-nav" aria-label="Mobil menü">
+    <div class="bottom-nav-inner">
+      <button type="button" class="bottom-tab-btn active" data-tab="panel">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span>Panel</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="create">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14"/>
+          <path d="M5 12h14"/>
+        </svg>
+        <span>Yeni Haber</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="news">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6h13"/>
+          <path d="M8 12h13"/>
+          <path d="M8 18h13"/>
+          <path d="M3 6h.01"/>
+          <path d="M3 12h.01"/>
+          <path d="M3 18h.01"/>
+        </svg>
+        <span>Haberler</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- DÜZENLEME MODALI -->
+  <div id="editModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-box">
+      <h3 id="editModalTitle" class="modal-title">Haberi Düzenle</h3>
+      <p class="modal-desc">Değişiklikleri kaydedince liste anında güncellenir.</p>
+      <form id="editForm">
+        <input id="editId" type="hidden" />
+        <div class="form-group">
+          <label class="label" for="editTitle">Başlık *</label>
+          <input id="editTitle" class="input" type="text" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="label" for="editCategory">Kategori</label>
+            <select id="editCategory" class="select">
+              <option value="Gündem">Gündem</option>
+              <option value="Son Dakika">Son Dakika</option>
+              <option value="Teknoloji">Teknoloji</option>
+              <option value="Ekonomi">Ekonomi</option>
+              <option value="Spor">Spor</option>
+              <option value="Duyuru">Duyuru</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="label" for="editDate">Tarih / Saat *</label>
+            <input id="editDate" class="input" type="text" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label" for="editContent">İçerik *</label>
+          <textarea id="editContent" class="textarea" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="label" for="editImage">Görsel URL (İsteğe Bağlı)</label>
+          <input id="editImage" class="input" type="url" placeholder="https://..." />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary grow" id="cancelEditBtn">Vazgeç</button>
+          <button type="submit" class="btn btn-primary grow">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SİLME ONAY MODALI -->
+  <div id="deleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-box">
+      <h3 id="deleteModalTitle" class="modal-title">Haberi Sil</h3>
+      <p id="deleteModalText" class="modal-desc">Bu haberi silmek istediğinize emin misiniz?</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary grow" id="cancelDeleteBtn">Vazgeç</button>
+        <button type="button" class="btn btn-danger grow" id="confirmDeleteBtn">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST BİLDİRİMİ -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'tg_haber_paneli_v2';
+      var pendingDeleteId = null;
+      var toastTimer = null;
+
+      // Telegram WebApp güvenli başlatma (tarayıcıda hata vermez)
+      var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+      var isInsideTelegram = Boolean(tg && typeof tg.initData === 'string' && tg.initData.length > 0);
+
+      if (tg) {
+        try {
+          if (typeof tg.ready === 'function') tg.ready();
+          if (typeof tg.expand === 'function') tg.expand();
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#0f172a');
+          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0f172a');
+        } catch (err) {
+          // Tarayıcı önizlemesinde sessizce yok say
+        }
+      }
+
+      // DOM yardımcıları
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getNowFormatted() {
+        var d = new Date();
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+        return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() +
+          ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function getBadgeClass(category) {
+        switch (category) {
+          case 'Son Dakika': return 'badge-sondakika';
+          case 'Teknoloji': return 'badge-teknoloji';
+          case 'Ekonomi': return 'badge-ekonomi';
+          case 'Spor': return 'badge-spor';
+          case 'Duyuru': return 'badge-duyuru';
+          default: return 'badge-gundem';
+        }
+      }
+
+      // Varsayılan örnek veriler
+      var DEFAULT_NEWS = [
+        {
+          id: 'demo-1',
+          title: 'Telegram Kanal Yönetim Paneli Aktif!',
+          category: 'Duyuru',
+          date: getNowFormatted(),
+          content: 'Yeni modern arayüz ile haberlerinizi canlı önizlemeyle hazırlayabilir, düzenleyebilir ve tek dokunuşla kanalda paylaşabilirsiniz.',
+          image: ''
+        },
+        {
+          id: 'demo-2',
+          title: 'Hafta Sonu İçin Güncel Hava Durumu Raporu',
+          category: 'Gündem',
+          date: '31.12.2026 14:30',
+          content: 'Bölge genelinde parçalı bulutlu ve yer yer soğuk hava bekleniyor. Sabah ve gece saatlerinde buzlanmaya karşı dikkatli olunması önerildi.',
+          image: ''
+        }
+      ];
+
+      function loadNews() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_NEWS));
+            return DEFAULT_NEWS.slice();
+          }
+          var parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return DEFAULT_NEWS.slice();
+        }
+      }
+
+      function saveNews(items) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch (err) {
+          showToast('Veri kaydedilemedi (depolama dolu olabilir).', 'error');
+        }
+      }
+
+      function showToast(message, type) {
+        var toast = $('toast');
+        toast.textContent = message;
+        toast.className = 'toast show ' + (type || 'info');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 3000);
+      }
+
+      // Sekme geçişi
+      function switchTab(tabName) {
+        var panels = ['panel', 'create', 'news'];
+        panels.forEach(function (name) {
+          var el = $(name + '-view');
+          if (el) el.classList.toggle('active', name === tabName);
+        });
+
+        var topBtns = document.querySelectorAll('.tab-btn');
+        topBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        });
+
+        var bottomBtns = document.querySelectorAll('.bottom-tab-btn');
+        bottomBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        });
+
+        if (tabName === 'panel') renderDashboard();
+        if (tabName === 'news') renderAllNews();
+        if (tabName === 'create') updatePreview();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // İstatistikleri güncelle
+      function updateStats() {
+        var items = loadNews();
+        $('statTotalNews').textContent = String(items.length);
+        $('statLastDate').textContent = items.length > 0 ? items[0].date : 'Henüz yok';
+      }
+
+      // Haber kartı HTML üreticisi (tamamen güvenli escape)
+      function buildNewsItemHtml(item) {
+        var safeId = escapeHtml(item.id);
+        var badgeClass = getBadgeClass(item.category);
+        return (
+          '<article class="news-item">' +
+            '<div class="news-item-top">' +
+              '<div class="news-meta">' +
+                '<span class="badge ' + badgeClass + '">' + escapeHtml(item.category) + '</span>' +
+                '<span class="news-date">' + escapeHtml(item.date) + '</span>' +
+              '</div>' +
+              '<div class="news-actions">' +
+                '<button type="button" class="action-icon-btn edit" data-edit="' + safeId + '" title="Düzenle" aria-label="Haberi düzenle">' +
+                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                    '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>' +
+                  '</svg>' +
+                '</button>' +
+                '<button type="button" class="action-icon-btn delete" data-delete="' + safeId + '" title="Sil" aria-label="Haberi sil">' +
+                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                    '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>' +
+                  '</svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<h4 class="news-title">' + escapeHtml(item.title) + '</h4>' +
+            '<p class="news-content">' + escapeHtml(item.content) + '</p>' +
+          '</article>'
+        );
+      }
+
+      function renderDashboard() {
+        updateStats();
+        var items = loadNews().slice(0, 3);
+        var container = $('recentList');
+        if (items.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state">' +
+              '<div class="empty-emoji">📭</div>' +
+              '<div>Henüz paylaşılan haber yok.</div>' +
+            '</div>';
+          return;
+        }
+        container.innerHTML = items.map(buildNewsItemHtml).join('');
+      }
+
+      function renderAllNews() {
+        updateStats();
+        var query = ($('searchInput').value || '').trim().toLowerCase();
+        var items = loadNews().filter(function (item) {
+          if (!query) return true;
+          return (
+            String(item.title || '').toLowerCase().indexOf(query) !== -1 ||
+            String(item.content || '').toLowerCase().indexOf(query) !== -1 ||
+            String(item.category || '').toLowerCase().indexOf(query) !== -1
+          );
+        });
+
+        var container = $('allNewsList');
+        if (items.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state">' +
+              '<div class="empty-emoji">🔍</div>' +
+              '<div>Aramanızla eşleşen haber bulunamadı.</div>' +
+            '</div>';
+          return;
+        }
+        container.innerHTML = items.map(buildNewsItemHtml).join('');
+      }
+
+      // Canlı Telegram önizleme güncelleme
+      function updatePreview() {
+        var title = ($('newsTitle').value || '').trim();
+        var category = $('newsCategory').value || 'Gündem';
+        var date = ($('newsDate').value || '').trim() || getNowFormatted();
+        var content = ($('newsContent').value || '').trim();
+        var image = ($('newsImage').value || '').trim();
+
+        var badge = $('previewBadge');
+        badge.className = 'badge ' + getBadgeClass(category);
+        badge.textContent = category;
+
+        $('previewTitle').textContent = title ? ('📰 ' + title) : '📰 Haber başlığı burada görünecek';
+        $('previewContent').textContent = content || 'İçerik yazdıkça Telegram mesaj önizlemesi burada canlı olarak güncellenir.';
+        $('previewDate').textContent = '📅 ' + date;
+
+        var imgWrap = $('previewImgWrap');
+        var imgEl = $('previewImg');
+        if (image && /^https?:\/\//i.test(image)) {
+          imgEl.src = image;
+          imgWrap.classList.add('show');
+        } else {
+          imgEl.removeAttribute('src');
+          imgWrap.classList.remove('show');
+        }
+      }
+
+      function resetCreateForm() {
+        $('createForm').reset();
+        $('newsDate').value = getNowFormatted();
+        updatePreview();
+      }
+
+      // Yeni haber gönderme
+      function handleCreateSubmit(e) {
+        e.preventDefault();
+        var title = ($('newsTitle').value || '').trim();
+        var category = $('newsCategory').value || 'Gündem';
+        var date = ($('newsDate').value || '').trim() || getNowFormatted();
+        var content = ($('newsContent').value || '').trim();
+        var image = ($('newsImage').value || '').trim();
+
+        if (!title || !content) {
+          showToast('Lütfen başlık ve içerik alanlarını doldurun.', 'error');
+          return;
+        }
+
+        var newItem = {
+          id: 'n_' + Date.now(),
+          title: title,
+          category: category,
+          date: date,
+          content: content,
+          image: image
+        };
+
+        var items = loadNews();
+        items.unshift(newItem);
+        saveNews(items);
+        updateStats();
+
+        var payload = JSON.stringify({
+          action: 'publish_news',
+          data: newItem
+        });
+
+        if (isInsideTelegram && tg && typeof tg.sendData === 'function') {
+          try {
+            tg.sendData(payload);
+            showToast('Haber bota gönderildi!', 'success');
+          } catch (err) {
+            showToast('Bot bağlantısı sırasında hata oluştu, yerel kaydedildi.', 'error');
+          }
+        } else {
+          showToast('Haber kaydedildi! (Telegram içinde doğrudan kanala gönderilir.)', 'success');
+        }
+
+        resetCreateForm();
+        renderDashboard();
+      }
+
+      // Düzenleme modalı
+      function openEditModal(id) {
+        var item = loadNews().find(function (n) { return n.id === id; });
+        if (!item) return;
+        $('editId').value = item.id;
+        $('editTitle').value = item.title;
+        $('editCategory').value = item.category || 'Gündem';
+        $('editDate').value = item.date;
+        $('editContent').value = item.content;
+        $('editImage').value = item.image || '';
+        $('editModal').classList.add('open');
+      }
+
+      function closeEditModal() {
+        $('editModal').classList.remove('open');
+      }
+
+      function handleEditSubmit(e) {
+        e.preventDefault();
+        var id = $('editId').value;
+        var items = loadNews().map(function (n) {
+          if (n.id !== id) return n;
+          return {
+            id: n.id,
+            title: ($('editTitle').value || '').trim(),
+            category: $('editCategory').value || 'Gündem',
+            date: ($('editDate').value || '').trim() || getNowFormatted(),
+            content: ($('editContent').value || '').trim(),
+            image: ($('editImage').value || '').trim()
+          };
+        });
+        saveNews(items);
+        closeEditModal();
+        renderDashboard();
+        renderAllNews();
+        showToast('Haber güncellendi.', 'success');
+      }
+
+      // Silme modalı
+      function openDeleteModal(id) {
+        pendingDeleteId = id;
+        var item = loadNews().find(function (n) { return n.id === id; });
+        $('deleteModalText').textContent = item
+          ? '"' + item.title + '" başlıklı haberi silmek istediğinize emin misiniz?'
+          : 'Bu haberi silmek istediğinize emin misiniz?';
+        $('deleteModal').classList.add('open');
+      }
+
+      function closeDeleteModal() {
+        pendingDeleteId = null;
+        $('deleteModal').classList.remove('open');
+      }
+
+      function confirmDelete() {
+        if (!pendingDeleteId) return;
+        var items = loadNews().filter(function (n) { return n.id !== pendingDeleteId; });
+        saveNews(items);
+        closeDeleteModal();
+        renderDashboard();
+        renderAllNews();
+        showToast('Haber silindi.', 'info');
+      }
+
+      // Olay dinleyicileri
+      function bindEvents() {
+        document.querySelectorAll('[data-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab(btn.getAttribute('data-tab'));
+          });
+        });
+
+        document.querySelectorAll('[data-go-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab(btn.getAttribute('data-go-tab'));
+          });
+        });
+
+        // Liste içi düzenle / sil delegasyonu
+        document.addEventListener('click', function (e) {
+          var editBtn = e.target.closest('[data-edit]');
+          if (editBtn) {
+            openEditModal(editBtn.getAttribute('data-edit'));
+            return;
+          }
+          var delBtn = e.target.closest('[data-delete]');
+          if (delBtn) {
+            openDeleteModal(delBtn.getAttribute('data-delete'));
+          }
+        });
+
+        // Yenile butonu
+        $('refreshBtn').addEventListener('click', function () {
+          var icon = $('refreshIcon');
+          icon.classList.remove('spin');
+          void icon.offsetWidth;
+          icon.classList.add('spin');
+          renderDashboard();
+          renderAllNews();
+          showToast('İstatistikler güncellendi.', 'info');
+        });
+
+        // Formlar
+        $('createForm').addEventListener('submit', handleCreateSubmit);
+        $('resetFormBtn').addEventListener('click', resetCreateForm);
+        ['newsTitle', 'newsCategory', 'newsDate', 'newsContent', 'newsImage'].forEach(function (id) {
+          $(id).addEventListener('input', updatePreview);
+          $(id).addEventListener('change', updatePreview);
+        });
+
+        // Görsel önizleme yükleme hatası
+        $('previewImg').addEventListener('error', function () {
+          $('previewImgWrap').classList.remove('show');
+        });
+
+        // Arama
+        $('searchInput').addEventListener('input', renderAllNews);
+
+        // Modallar
+        $('editForm').addEventListener('submit', handleEditSubmit);
+        $('cancelEditBtn').addEventListener('click', closeEditModal);
+        $('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+        $('confirmDeleteBtn').addEventListener('click', confirmDelete);
+
+        // Modal dışına tıklayınca kapat
+        [$('editModal'), $('deleteModal')].forEach(function (modal) {
+          modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.classList.remove('open');
+          });
+        });
+      }
+
+      // Başlat
+      function init() {
+        $('envStatus').textContent = isInsideTelegram
+          ? 'Telegram Mini App Bağlı'
+          : 'Önizleme Modu (Tarayıcı)';
+        $('newsDate').value = getNowFormatted();
+        bindEvents();
+        renderDashboard();
+        renderAllNews();
+        updatePreview();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
